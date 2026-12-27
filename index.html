@@ -1,0 +1,140 @@
+<!doctype html><html lang="bn"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>মেস মিল হিসাব</title>
+<meta name="claude:search" content="মেসের মাসিক মিল হিসাবের অ্যাপ। প্রতিদিনের মিল অন/অফ, বাজার ও জমা এন্ট্রি দেওয়া যায়, আর খাতার মতো রিপোর্টে মিল রেট, পাবে ও দিবে দেখা যায়। Mess meal manager.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f7f9fc;--ink:#172a63;--line:#b9c9e6;--red:#c4384b;--ok:#17734a;--card:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,'Noto Sans Bengali',sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:760px;margin:auto;padding:12px}h1{font-size:1.6rem;margin:4px 0;border-bottom:3px double var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px;max-width:100%}
+button{cursor:pointer}button.on{background:var(--ink);color:var(--bg);font-weight:600}
+nav button{flex:1}section{display:none}section.show{display:block}
+.wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;border-right:2px solid var(--red)}
+.g{color:var(--ok);font-weight:600}.r{color:var(--red);font-weight:600}tfoot td{font-weight:700;border-top:2px solid var(--ink)}
+#sum{font-size:1.15rem;margin-top:14px}#sum div{border-bottom:1px solid var(--line);padding:4px}#msg{color:var(--red)}
+#reg th,#reg td{padding:3px;text-align:center;min-width:40px}#reg th:first-child,#reg td:first-child{position:sticky;left:0;background:var(--card);text-align:left;padding:2px 8px}#reg td button{width:38px;height:38px;padding:0;font-size:20px;font-weight:700}
+input,select,button,td,th{color:#000}button.on{color:#fff}
+button[data-c]{background:#fad4d4;color:#000}button[data-c].on{background:#cbeecf;color:#000}
+tbody tr:nth-child(even) td,#reg tbody tr:nth-child(even) td:first-child{background:#e6ebf3}
+</style></head><body><main>
+<h1>মেস মিল হিসাব</h1>
+<div class="row"><label>মাস <input type="month" id="month"></label><input type="password" id="pin" placeholder="পিন (এন্ট্রির জন্য)"><small id="mode">লোড হচ্ছে…</small></div><div id="msg" role="status"></div>
+<nav class="row"><button data-t="rep" class="on">রিপোর্ট</button><button data-t="meal">মিল অন/অফ</button><button data-t="reg">মাসের খাতা</button><button data-t="money">বাজার ও জমা</button><button data-t="mem">সদস্য</button></nav>
+<section id="rep" class="show"><div class="wrap"><table><thead><tr><th>নাম<th>মিল<th>মিল রেট<th>জমা<th>খরচ<th>পাবে<th>দিবে</tr></thead><tbody id="rb"></tbody><tfoot id="rf"></tfoot></table></div><div id="sum"></div></section>
+<section id="meal"><p><small>বাটনে বারবার চাপলে অন (1টা) → 2টা → 3টা → অফ হবে।</small></p><div class="row"><label>তারিখ <input type="date" id="day"></label><button id="allOn">সবার অন</button><button id="allOff">সবার অফ</button><button id="copy">আগের দিনের মতো</button></div><div class="wrap"><table><thead><tr><th>নাম<th>মিল</tr></thead><tbody id="mb"></tbody><tfoot id="mf"></tfoot></table></div></section>
+<section id="reg"><p><small>ঘরে বারবার চাপলে 1 → 2 → 3 → অফ হবে। ডানে-বামে সরিয়ে পুরো মাস দেখুন।</small></p><div class="wrap"><table id="rg"></table></div></section>
+<section id="money"><div class="row"><select id="type" aria-label="ধরন"><option value="b">বাজার</option><option value="d">জমা</option></select><input type="date" id="tdate" aria-label="তারিখ"><select id="who" aria-label="কে"></select><input type="number" id="amt" min="1" inputmode="decimal" placeholder="টাকা"><input id="note" placeholder="বিবরণ (ঐচ্ছিক)"><button class="on" id="add">এন্ট্রি দিন</button></div>
+<p><small>কেউ নিজের পকেট থেকে বাজার করলে তার নাম দিন, সেটা তার জমায় যোগ হবে। জমা দেওয়া টাকায় বাজার হলে “মেস ফান্ড” দিন।</small></p><div class="wrap"><table><tbody id="tb"></tbody></table></div></section>
+<section id="mem"><div class="row"><input id="name" placeholder="সদস্যের নাম"><button id="addm">যোগ করুন</button><button id="seed" hidden>খাতার 11টি নাম যোগ করুন</button></div><div class="wrap"><table><tbody id="nb"></tbody></table></div></section>
+</main>
+<dialog id="ask"><p>বদলাতে বা মুছতে পিন দিন</p><input type="password" id="p2" aria-label="পিন"> <button id="ok">ঠিক আছে</button> <button id="no">বাতিল</button><p id="perr" class="r"></p></dialog><script>
+const API_URL='https://script.google.com/macros/s/AKfycbzk5caEJR1MaANRzzRAQjhcvg0fauM1OA6A4u8caLjksOiKeQXgLPfErUSyOPfrHL4Now/exec';
+const $=i=>document.getElementById(i),D={members:{},meals:{},tx:{}};
+let ready=false;
+const n=(x,d=0)=>x.toLocaleString('en-IN',{maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=iso(new Date());
+$('day').value=$('tdate').value=today;$('month').value=today.slice(0,7);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const members=()=>Object.entries(D.members).sort((a,b)=>a[1].o-b[1].o);
+let queue=[],busy=false;
+let held=[],unlock={pin:'',until:0};
+function put(c,id,v){
+ if(!ready)return;
+ if(!D[c][id])return save(c,id,v,$('pin').value);
+ if(Date.now()<unlock.until)return save(c,id,v,unlock.pin);
+ held.push([c,id,v]);if(!$('ask').open){$('p2').value=$('perr').textContent='';$('ask').showModal()}
+}
+function save(c,id,v,pin){
+ if(!DEMO&&!pin){$('msg').textContent='এন্ট্রি দিতে আগে পিন দিন।';return}
+ v?D[c][id]=v:delete D[c][id];render();
+ if(!DEMO){queue.push({c,id,v,pin});setTimeout(flush,400)}
+}
+async function load(){
+ if(busy||queue.length)return;
+ try{const j=await(await fetch(API_URL)).json();if(busy||queue.length)return;
+  Object.assign(D,j);ready=true;$('mode').textContent='Google Sheet-এর হিসাব';$('seed').hidden=members().length>0;render()}
+ catch(e){$('mode').textContent='ডেটা আনা যায়নি। API_URL ও ডিপ্লয় সেটিং দেখুন।'}
+}
+async function flush(){
+ if(busy||!queue.length)return;busy=true;const pin=queue[0].pin;let i=0,err='';while(i<queue.length&&queue[i].pin===pin)i++;const ops=queue.splice(0,i);
+ $('msg').textContent='সেভ হচ্ছে…';
+ try{const j=await(await fetch(API_URL,{method:'POST',body:JSON.stringify({pin,ops})})).json();
+  if(!j.ok)err=j.error=='pin'?'পিন ভুল। সেভ হয়নি।':'সেভ হয়নি।'}
+ catch(e){err='সেভ হয়নি। ইন্টারনেট দেখুন।'}
+ busy=false;if(err){queue=[];unlock.until=0}
+ if(queue.length)return flush();
+ $('msg').textContent=err;if(err)load()
+}
+const has=(id,mm)=>Object.values(D.meals).some(x=>x.m==id&&x.d.startsWith(mm)&&on(x))||Object.values(D.tx).some(x=>x.w==id&&x.d.startsWith(mm));
+const visible=mm=>members().filter(([id,p])=>!p.x||mm<p.x||has(id,mm));
+function render(){
+ const mon=$('month').value,day=$('day').value,M=visible(mon);
+ const meals=Object.values(D.meals).filter(x=>x.d.startsWith(mon)&&D.members[x.m]);
+ const tx=Object.entries(D.tx).filter(x=>x[1].d.startsWith(mon)).sort((a,b)=>b[1].d.localeCompare(a[1].d));
+ const bz=tx.filter(x=>x[1].t=='b').reduce((s,x)=>s+x[1].a,0);
+ const tm=meals.reduce((s,x)=>s+on(x),0),rate=tm?bz/tm:0;
+ let T=[0,0,0,0];
+ $('rb').innerHTML=M.map(([id,p])=>{
+  const c=meals.filter(x=>x.m==id).reduce((s,x)=>s+on(x),0);
+  const j=tx.filter(x=>x[1].w==id).reduce((s,x)=>s+x[1].a,0);
+  const k=Math.round(c*rate),b=j-k;T[0]+=j;T[1]+=k;if(b>0)T[2]+=b;else T[3]-=b;
+  return `<tr><td>${esc(p.name)}<td>${n(c)}<td>${n(rate,2)}<td>${n(j)}<td>${n(k)}<td class="g">${b>0?n(b):''}<td class="r">${b<0?n(-b):''}</tr>`}).join('')||'<tr><td colspan="7">“সদস্য” ট্যাবে গিয়ে নাম যোগ করুন।</tr>';
+ $('rf').innerHTML=`<tr><td>মোট<td>${n(tm)}<td><td>${n(T[0])}<td>${n(T[1])}<td>${n(T[2])}<td>${n(T[3])}</tr>`;
+ $('sum').innerHTML=`<div>মোট বাজার: ${n(bz,2)} টাকা</div><div>মোট মিল: ${n(tm)}</div><div>মিল রেট: ${n(rate,2)} টাকা</div>`+(bz&&!tm?'<div class="r">মিল এন্ট্রি না দিলে মিল রেট হিসাব হবে না।</div>':'');
+ let dt=0;
+ $('mb').innerHTML=visible(day.slice(0,7)).map(([id,p])=>{const v=on(D.meals[day+'_'+id]);dt+=v;
+  return `<tr><td>${esc(p.name)}<td><button class="${v?'on':''}" aria-pressed="${!!v}" data-c="${day}|${id}">${v>1?n(v)+'টা':v?'অন':'X'}</button>`}).join('');
+ if(mon){const[y,mo]=mon.split('-').map(Number),ds=Array.from({length:new Date(y,mo,0).getDate()},(_,i)=>mon+'-'+String(i+1).padStart(2,'0'));
+  $('rg').innerHTML='<thead><tr><th>নাম'+ds.map((d,i)=>`<th>${n(i+1)}`).join('')+'<th>মোট</tr></thead><tbody>'+M.map(([id,p])=>{let t=0;return `<tr><td>${esc(p.name)}`+ds.map(d=>{const v=on(D.meals[d+'_'+id]);t+=v;return `<td><button class="${v?'on':''}" aria-pressed="${!!v}" aria-label="${esc(p.name)} ${d}" data-c="${d}|${id}">${v?n(v):'X'}</button>`}).join('')+`<td><b>${n(t)}</b></tr>`}).join('')+'</tbody><tfoot><tr><td>মোট'+ds.map(d=>`<td>${n(M.reduce((s,[id])=>s+on(D.meals[d+'_'+id]),0))}`).join('')+`<td>${n(tm)}</tr></tfoot>`}
+ $('mf').innerHTML=`<tr><td>এই দিনের মোট মিল<td>${n(dt)}</tr>`;
+ const w=$('who').value;
+ $('who').innerHTML=($('type').value=='b'?'<option value="">মেস ফান্ড</option>':'')+visible($('tdate').value.slice(0,7)).map(([id,p])=>`<option value="${id}">${esc(p.name)}</option>`).join('');
+ if([...$('who').options].some(o=>o.value==w))$('who').value=w;
+ $('tb').innerHTML=tx.map(([id,x])=>`<tr><td>${esc(x.d)}<td>${x.t=='b'?'বাজার':'জমা'}<td>${esc(D.members[x.w]?.name||'মেস ফান্ড')}<td>${esc(x.note)}<td>${n(x.a,2)}<td><button data-del="tx/${id}">মুছুন</button></tr>`).join('')||'<tr><td>এই মাসে কোনো এন্ট্রি নেই।</tr>';
+ $('nb').innerHTML=members().map(([id,p])=>{const used=Object.values(D.meals).some(x=>x.m==id&&x.l+x.n)||Object.values(D.tx).some(x=>x.w==id);
+  return `<tr><td>${esc(p.name)}${p.x?`<br><small class="r">${p.x} থেকে বাদ${has(id,mon)?' (এই মাসে হিসাব আছে, তাই রিপোর্টে থাকবে)':''}</small>`:''}<td>${p.x?`<button data-back="${id}">ফিরিয়ে আনুন</button>`:`<button data-out="${id}">${mon} থেকে বাদ দিন</button>`}${used?'':` <button data-del="members/${id}">মুছুন</button>`}</tr>`}).join('');
+}
+const on=x=>x?(x.n?1:x.l||0):0;
+const setMeal=(m,v,d=$('day').value)=>put('meals',d+'_'+m,{d,m,l:v,n:0});
+document.body.onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=b.dataset;
+ if(s.t){document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x==b));document.querySelectorAll('section').forEach(x=>x.classList.toggle('show',x.id==s.t))}
+ if(s.c){const[d,m]=s.c.split('|');setMeal(m,(on(D.meals[d+'_'+m])+1)%4,d)}
+ if(s.out){if(s.sure)put('members',s.out,{...D.members[s.out],x:$('month').value});else{s.sure=1;b.textContent='নিশ্চিত?'}}
+ if(s.back){const{x,...p}=D.members[s.back];put('members',s.back,p)}
+ if(s.del){if(s.sure){const[c,id]=s.del.split('/');put(c,id,null)}else{s.sure=1;b.textContent='নিশ্চিত?'}}
+};
+$('allOn').onclick=()=>visible($('day').value.slice(0,7)).forEach(([m])=>setMeal(m,on(D.meals[$('day').value+'_'+m])||1));
+$('allOff').onclick=()=>visible($('day').value.slice(0,7)).forEach(([m])=>setMeal(m,0));
+$('copy').onclick=()=>{const p=new Date($('day').value+'T12:00');p.setDate(p.getDate()-1);visible($('day').value.slice(0,7)).forEach(([m])=>{const x=D.meals[iso(p)+'_'+m];if(x)setMeal(m,on(x))})};
+const addMember=(name,i=0)=>put('members',uid(),{name,o:Date.now()+i});
+$('addm').onclick=()=>{const v=$('name').value.trim();if(v&&ready){addMember(v);$('name').value=''}};
+$('seed').onclick=()=>{$('seed').hidden=true;'মতিউর,আরেফিন,Sun-power,হারুন,কবির,শোহরাব,সৌমিক,জহির,রনজু,সাব্বির,সিদ্দিক'.split(',').forEach(addMember)};
+$('add').onclick=()=>{const a=+$('amt').value,t=$('type').value,d=$('tdate').value;
+ if(!(a>0)||!d||(t=='d'&&!$('who').value)){$('msg').textContent='তারিখ, নাম ও টাকার পরিমাণ ঠিকভাবে দিন।';return}
+ if(!ready)return;put('tx',uid(),{t,d,a,w:$('who').value,note:$('note').value.trim()});$('amt').value=$('note').value=''};
+['month','day','type','tdate'].forEach(i=>$(i).onchange=render);
+try{$('pin').value=localStorage.getItem('mess-pin')||''}catch(e){}
+$('pin').onchange=()=>{try{localStorage.setItem('mess-pin',$('pin').value)}catch(e){}};
+onbeforeunload=e=>{if(busy||queue.length)e.preventDefault()};
+const DEMO=!API_URL.startsWith('https');
+function demo(){
+ const mon=today.slice(0,7),days=new Date(+mon.slice(0,4),+mon.slice(5),0).getDate();
+ const names='মতিউর,আরেফিন,Sun-power,হারুন,কবির,শোহরাব,সৌমিক,জহির,রনজু,সাব্বির,সিদ্দিক'.split(',');
+ names.forEach((name,i)=>{const m='m'+i;D.members[m]={name,o:i};
+  for(let k=1;k<=days;k++){const d=mon+'-'+String(k).padStart(2,'0'),r=(k*7+i*5)%11,l=r<3?0:r==10?2:1;D.meals[d+'_'+m]={d,m,l,n:0}}
+  D.tx['d'+i]={t:'d',d:mon+'-01',a:1500+(i*3%5)*250,w:m,note:'ডেমো জমা'}});
+ for(let k=1,i=0;k<=days;k+=2,i++)D.tx['b'+i]={t:'b',d:mon+'-'+String(k).padStart(2,'0'),a:1050+(i*137)%500,w:i%3?'':'m'+i%11,note:'ডেমো বাজার'};
+ ready=true;$('pin').hidden=true;$('mode').textContent='ডেমো ডাটা (সেভ হয় না)';render()
+}
+$('no').onclick=()=>$('ask').close();
+$('ask').onclose=()=>{held=[]};
+$('ok').onclick=()=>{const pin=$('p2').value;if(!pin)return;
+ if(DEMO&&pin!='1234'){$('perr').textContent='পিন ভুল।';return}
+ unlock={pin,until:Date.now()+60000};const list=held.splice(0);$('ask').close();list.forEach(a=>save(...a,pin))};
+if(DEMO)demo();else{load();setInterval(load,30000);render()}
+</script></body></html>
