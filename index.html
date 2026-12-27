@@ -19,11 +19,21 @@ th,td{border:1px solid var(--line);padding:6px 8px;text-align:right;white-space:
 input,select,button,td,th{color:#000}button.on{color:#fff}
 button[data-c]{background:#fad4d4;color:#000}button[data-c].on{background:#cbeecf;color:#000}
 tbody tr:nth-child(even) td,#reg tbody tr:nth-child(even) td:first-child{background:#e6ebf3}
+#rb,#mb,#nb,#rg tbody{counter-reset:s}
+:is(#rb,#mb,#nb,#rg tbody) td:first-child:not([colspan]){counter-increment:s}
+:is(#rb,#mb,#nb,#rg tbody) td:first-child:not([colspan])::before{content:counter(s) ". "}
+thead th,#reg thead th:first-child{background:#1f3a8a;color:#fff}
+button[data-c].up{background:#ffeb99}
+h2{text-align:center;margin:6px 0;font-size:1.35rem}
+#sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 12px;font-size:.95rem;text-align:center}
+#sum div{background:var(--card);border:1px solid var(--line);border-top:4px solid #1f3a8a;border-radius:8px;padding:8px 4px}#sum b{display:block;font-size:1.15rem;overflow-wrap:anywhere}#sum p{grid-column:1/-1;margin:0}
+#mbar{display:flex;justify-content:center;align-items:center;gap:14px}#mbar h2{min-width:10em;margin:0}#mbar button{font-size:1.5rem;line-height:1;padding:6px 16px}
 </style></head><body><main>
 <h1>মেস মিল হিসাব</h1>
-<div class="row"><label>মাস <input type="month" id="month"></label><input type="password" id="pin" placeholder="পিন (এন্ট্রির জন্য)"><small id="mode">লোড হচ্ছে…</small></div><div id="msg" role="status"></div>
 <nav class="row"><button data-t="rep" class="on">রিপোর্ট</button><button data-t="meal">মিল অন/অফ</button><button data-t="reg">মাসের খাতা</button><button data-t="money">বাজার ও জমা</button><button data-t="mem">সদস্য</button></nav>
-<section id="rep" class="show"><div class="wrap"><table><thead><tr><th>নাম<th>মিল<th>মিল রেট<th>জমা<th>খরচ<th>পাবে<th>দিবে</tr></thead><tbody id="rb"></tbody><tfoot id="rf"></tfoot></table></div><div id="sum"></div></section>
+<div id="mbar"><button id="prev" aria-label="আগের মাস">«</button><h2 id="mname"></h2><button id="next" aria-label="পরের মাস">»</button></div>
+<div class="row"><input type="month" id="month" hidden><input type="password" id="pin" placeholder="পিন (এন্ট্রির জন্য)"><small id="mode">লোড হচ্ছে…</small></div><div id="msg" role="status"></div>
+<section id="rep" class="show"><div id="sum"></div><div class="wrap"><table><thead><tr><th>নাম<th>মিল<th>মিল রেট<th>জমা<th>খরচ<th>পাবে<th>দিবে</tr></thead><tbody id="rb"></tbody><tfoot id="rf"></tfoot></table></div><p style="text-align:center;margin:28px 0 8px;font-weight:700;color:#1f3a8a">নিয়মিত মিল খান, মিল রেট কম রাখুন।<br>ধন্যবাদ</p></section>
 <section id="meal"><p><small>বাটনে বারবার চাপলে অন (1টা) → 2টা → 3টা → অফ হবে।</small></p><div class="row"><label>তারিখ <input type="date" id="day"></label><button id="allOn">সবার অন</button><button id="allOff">সবার অফ</button><button id="copy">আগের দিনের মতো</button></div><div class="wrap"><table><thead><tr><th>নাম<th>মিল</tr></thead><tbody id="mb"></tbody><tfoot id="mf"></tfoot></table></div></section>
 <section id="reg"><p><small>ঘরে বারবার চাপলে 1 → 2 → 3 → অফ হবে। ডানে-বামে সরিয়ে পুরো মাস দেখুন।</small></p><div class="wrap"><table id="rg"></table></div></section>
 <section id="money"><div class="row"><select id="type" aria-label="ধরন"><option value="b">বাজার</option><option value="d">জমা</option></select><input type="date" id="tdate" aria-label="তারিখ"><select id="who" aria-label="কে"></select><input type="number" id="amt" min="1" inputmode="decimal" placeholder="টাকা"><input id="note" placeholder="বিবরণ (ঐচ্ছিক)"><button class="on" id="add">এন্ট্রি দিন</button></div>
@@ -31,7 +41,7 @@ tbody tr:nth-child(even) td,#reg tbody tr:nth-child(even) td:first-child{backgro
 <section id="mem"><div class="row"><input id="name" placeholder="সদস্যের নাম"><button id="addm">যোগ করুন</button><button id="seed" hidden>খাতার 11টি নাম যোগ করুন</button></div><div class="wrap"><table><tbody id="nb"></tbody></table></div></section>
 </main>
 <dialog id="ask"><p>বদলাতে বা মুছতে পিন দিন</p><input type="password" id="p2" aria-label="পিন"> <button id="ok">ঠিক আছে</button> <button id="no">বাতিল</button><p id="perr" class="r"></p></dialog><script>
-const API_URL='https://script.google.com/macros/s/AKfycbzk5caEJR1MaANRzzRAQjhcvg0fauM1OA6A4u8caLjksOiKeQXgLPfErUSyOPfrHL4Now/exec';
+const API_URL='এখানে_আপনার_EXEC_লিংক_বসান';
 const $=i=>document.getElementById(i),D={members:{},meals:{},tx:{}};
 let ready=false;
 const n=(x,d=0)=>x.toLocaleString('en-IN',{maximumFractionDigits:d});
@@ -85,12 +95,13 @@ function render(){
   const k=Math.round(c*rate),b=j-k;T[0]+=j;T[1]+=k;if(b>0)T[2]+=b;else T[3]-=b;
   return `<tr><td>${esc(p.name)}<td>${n(c)}<td>${n(rate,2)}<td>${n(j)}<td>${n(k)}<td class="g">${b>0?n(b):''}<td class="r">${b<0?n(-b):''}</tr>`}).join('')||'<tr><td colspan="7">“সদস্য” ট্যাবে গিয়ে নাম যোগ করুন।</tr>';
  $('rf').innerHTML=`<tr><td>মোট<td>${n(tm)}<td><td>${n(T[0])}<td>${n(T[1])}<td>${n(T[2])}<td>${n(T[3])}</tr>`;
- $('sum').innerHTML=`<div>মোট বাজার: ${n(bz,2)} টাকা</div><div>মোট মিল: ${n(tm)}</div><div>মিল রেট: ${n(rate,2)} টাকা</div>`+(bz&&!tm?'<div class="r">মিল এন্ট্রি না দিলে মিল রেট হিসাব হবে না।</div>':'');
+ $('sum').innerHTML=[['মোট বাজার','৳'+n(bz,2)],['মোট মিল',n(tm)],['মিল রেট','৳'+n(rate,2)]].map(([t,v])=>`<div>${t}<b>${v}</b></div>`).join('')+(bz&&!tm?'<p class="r">মিল এন্ট্রি না দিলে মিল রেট হিসাব হবে না।</p>':'');
+ if(mon)$('mname').textContent=new Date(mon+'-15').toLocaleDateString('bn-BD',{month:'long'})+' '+mon.slice(0,4);
  let dt=0;
  $('mb').innerHTML=visible(day.slice(0,7)).map(([id,p])=>{const v=on(D.meals[day+'_'+id]);dt+=v;
-  return `<tr><td>${esc(p.name)}<td><button class="${v?'on':''}" aria-pressed="${!!v}" data-c="${day}|${id}">${v>1?n(v)+'টা':v?'অন':'X'}</button>`}).join('');
+  return `<tr><td>${esc(p.name)}<td><button class="${v?'on':day>today?'up':''}" aria-pressed="${!!v}" data-c="${day}|${id}">${v>1?n(v)+'টা':v?'অন':day>today?'বাকি':'X'}</button>`}).join('');
  if(mon){const[y,mo]=mon.split('-').map(Number),ds=Array.from({length:new Date(y,mo,0).getDate()},(_,i)=>mon+'-'+String(i+1).padStart(2,'0'));
-  $('rg').innerHTML='<thead><tr><th>নাম'+ds.map((d,i)=>`<th>${n(i+1)}`).join('')+'<th>মোট</tr></thead><tbody>'+M.map(([id,p])=>{let t=0;return `<tr><td>${esc(p.name)}`+ds.map(d=>{const v=on(D.meals[d+'_'+id]);t+=v;return `<td><button class="${v?'on':''}" aria-pressed="${!!v}" aria-label="${esc(p.name)} ${d}" data-c="${d}|${id}">${v?n(v):'X'}</button>`}).join('')+`<td><b>${n(t)}</b></tr>`}).join('')+'</tbody><tfoot><tr><td>মোট'+ds.map(d=>`<td>${n(M.reduce((s,[id])=>s+on(D.meals[d+'_'+id]),0))}`).join('')+`<td>${n(tm)}</tr></tfoot>`}
+  $('rg').innerHTML='<thead><tr><th>নাম'+ds.map((d,i)=>`<th>${n(i+1)}`).join('')+'<th>মোট</tr></thead><tbody>'+M.map(([id,p])=>{let t=0;return `<tr><td>${esc(p.name)}`+ds.map(d=>{const v=on(D.meals[d+'_'+id]);t+=v;return `<td><button class="${v?'on':d>today?'up':''}" aria-pressed="${!!v}" aria-label="${esc(p.name)} ${d}" data-c="${d}|${id}">${v?n(v):d>today?'':'X'}</button>`}).join('')+`<td><b>${n(t)}</b></tr>`}).join('')+'</tbody><tfoot><tr><td>মোট'+ds.map(d=>`<td>${n(M.reduce((s,[id])=>s+on(D.meals[d+'_'+id]),0))}`).join('')+`<td>${n(tm)}</tr></tfoot>`}
  $('mf').innerHTML=`<tr><td>এই দিনের মোট মিল<td>${n(dt)}</tr>`;
  const w=$('who').value;
  $('who').innerHTML=($('type').value=='b'?'<option value="">মেস ফান্ড</option>':'')+visible($('tdate').value.slice(0,7)).map(([id,p])=>`<option value="${id}">${esc(p.name)}</option>`).join('');
@@ -117,7 +128,9 @@ $('seed').onclick=()=>{$('seed').hidden=true;'মতিউর,আরেফিন
 $('add').onclick=()=>{const a=+$('amt').value,t=$('type').value,d=$('tdate').value;
  if(!(a>0)||!d||(t=='d'&&!$('who').value)){$('msg').textContent='তারিখ, নাম ও টাকার পরিমাণ ঠিকভাবে দিন।';return}
  if(!ready)return;put('tx',uid(),{t,d,a,w:$('who').value,note:$('note').value.trim()});$('amt').value=$('note').value=''};
-['month','day','type','tdate'].forEach(i=>$(i).onchange=render);
+const shift=k=>{const d=new Date($('month').value+'-15T12:00');d.setMonth(d.getMonth()+k);$('month').value=iso(d).slice(0,7);render()};
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
+['day','type','tdate'].forEach(i=>$(i).onchange=render);
 try{$('pin').value=localStorage.getItem('mess-pin')||''}catch(e){}
 $('pin').onchange=()=>{try{localStorage.setItem('mess-pin',$('pin').value)}catch(e){}};
 onbeforeunload=e=>{if(busy||queue.length)e.preventDefault()};
@@ -126,9 +139,9 @@ function demo(){
  const mon=today.slice(0,7),days=new Date(+mon.slice(0,4),+mon.slice(5),0).getDate();
  const names='মতিউর,আরেফিন,Sun-power,হারুন,কবির,শোহরাব,সৌমিক,জহির,রনজু,সাব্বির,সিদ্দিক'.split(',');
  names.forEach((name,i)=>{const m='m'+i;D.members[m]={name,o:i};
-  for(let k=1;k<=days;k++){const d=mon+'-'+String(k).padStart(2,'0'),r=(k*7+i*5)%11,l=r<3?0:r==10?2:1;D.meals[d+'_'+m]={d,m,l,n:0}}
+  for(let k=1;k<=days;k++){const d=mon+'-'+String(k).padStart(2,'0'),r=(k*7+i*5)%11,l=r<3?0:r==10?2:1;if(d<=today)D.meals[d+'_'+m]={d,m,l,n:0}}
   D.tx['d'+i]={t:'d',d:mon+'-01',a:1500+(i*3%5)*250,w:m,note:'ডেমো জমা'}});
- for(let k=1,i=0;k<=days;k+=2,i++)D.tx['b'+i]={t:'b',d:mon+'-'+String(k).padStart(2,'0'),a:1050+(i*137)%500,w:i%3?'':'m'+i%11,note:'ডেমো বাজার'};
+ for(let k=1,i=0;k<=+today.slice(8);k+=2,i++)D.tx['b'+i]={t:'b',d:mon+'-'+String(k).padStart(2,'0'),a:1050+(i*137)%500,w:i%3?'':'m'+i%11,note:'ডেমো বাজার'};
  ready=true;$('pin').hidden=true;$('mode').textContent='ডেমো ডাটা (সেভ হয় না)';render()
 }
 $('no').onclick=()=>$('ask').close();
