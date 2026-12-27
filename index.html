@@ -32,7 +32,7 @@ h2{text-align:center;margin:6px 0;font-size:1.35rem}
 <h1>মেস মিল হিসাব</h1>
 <nav class="row"><button data-t="rep" class="on">রিপোর্ট</button><button data-t="meal">মিল অন/অফ</button><button data-t="reg">মাসের খাতা</button><button data-t="money">বাজার ও জমা</button><button data-t="mem">সদস্য</button></nav>
 <div id="mbar"><button id="prev" aria-label="আগের মাস">«</button><h2 id="mname"></h2><button id="next" aria-label="পরের মাস">»</button></div>
-<div class="row"><input type="month" id="month" hidden><input type="password" id="pin" placeholder="পিন (এন্ট্রির জন্য)"><small id="mode">লোড হচ্ছে…</small></div><div id="msg" role="status"></div>
+<div class="row"><input type="month" id="month" hidden><small id="mode">লোড হচ্ছে…</small></div><div id="msg" role="status"></div>
 <section id="rep" class="show"><div id="sum"></div><div class="wrap"><table><thead><tr><th>নাম<th>মিল<th>মিল রেট<th>জমা<th>খরচ<th>পাবে<th>দিবে</tr></thead><tbody id="rb"></tbody><tfoot id="rf"></tfoot></table></div><p style="text-align:center;margin:28px 0 8px;font-weight:700;color:#1f3a8a">নিয়মিত মিল খান, মিল রেট কম রাখুন।<br>ধন্যবাদ</p></section>
 <section id="meal"><p><small>বাটনে বারবার চাপলে অন (1টা) → 2টা → 3টা → অফ হবে।</small></p><div class="row"><label>তারিখ <input type="date" id="day"></label><button id="allOn">সবার অন</button><button id="allOff">সবার অফ</button><button id="copy">আগের দিনের মতো</button></div><div class="wrap"><table><thead><tr><th>নাম<th>মিল</tr></thead><tbody id="mb"></tbody><tfoot id="mf"></tfoot></table></div></section>
 <section id="reg"><p><small>ঘরে বারবার চাপলে 1 → 2 → 3 → অফ হবে। ডানে-বামে সরিয়ে পুরো মাস দেখুন।</small></p><div class="wrap"><table id="rg"></table></div></section>
@@ -40,9 +40,9 @@ h2{text-align:center;margin:6px 0;font-size:1.35rem}
 <p><small>কেউ নিজের পকেট থেকে বাজার করলে তার নাম দিন, সেটা তার জমায় যোগ হবে। জমা দেওয়া টাকায় বাজার হলে “মেস ফান্ড” দিন।</small></p><div class="wrap"><table><tbody id="tb"></tbody></table></div></section>
 <section id="mem"><div class="row"><input id="name" placeholder="সদস্যের নাম"><button id="addm">যোগ করুন</button><button id="seed" hidden>খাতার 11টি নাম যোগ করুন</button></div><div class="wrap"><table><tbody id="nb"></tbody></table></div></section>
 </main>
-<dialog id="ask"><p>বদলাতে বা মুছতে পিন দিন</p><input type="password" id="p2" aria-label="পিন"> <button id="ok">ঠিক আছে</button> <button id="no">বাতিল</button><p id="perr" class="r"></p></dialog><script>
+<dialog id="ask"><p>এই কাজের জন্য পিন দিন</p><input type="password" id="p2" aria-label="পিন"> <button id="ok">ঠিক আছে</button> <button id="no">বাতিল</button><p id="perr" class="r"></p></dialog><script>
 const API_URL='https://script.google.com/macros/s/AKfycbzk5caEJR1MaANRzzRAQjhcvg0fauM1OA6A4u8caLjksOiKeQXgLPfErUSyOPfrHL4Now/exec';
-const $=i=>document.getElementById(i),D={members:{},meals:{},tx:{}};
+const $=i=>document.getElementById(i),D={members:{},meals:{},tx:{},locks:{}};
 let ready=false;
 const n=(x,d=0)=>x.toLocaleString('en-IN',{maximumFractionDigits:d});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -53,28 +53,34 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const members=()=>Object.entries(D.members).sort((a,b)=>a[1].o-b[1].o);
 let queue=[],busy=false;
 let held=[],unlock={pin:'',until:0};
+const WINDOW=600000;let skew=0;
+const now=()=>Date.now()+skew;
+// কোনো তারিখে প্রথম এন্ট্রির 10 মিনিট পর সেই তারিখ লক
+const locked=d=>D.locks[d]?now()-D.locks[d]>WINDOW:Object.values(D.meals).some(x=>x.d==d)||Object.values(D.tx).some(x=>x.t=='b'&&x.d==d);
+function ask(msg){if(!$('ask').open){$('p2').value='';$('ask').showModal()}$('perr').textContent=msg||''}
 function put(c,id,v){
  if(!ready)return;
- if(!D[c][id])return save(c,id,v,$('pin').value);
+ const x=v||D[c][id];
+ if((c=='meals'&&v||c=='tx'&&x.t=='b')&&!locked(x.d)){D.locks[x.d]=D.locks[x.d]||now();return save(c,id,v,'')}
  if(Date.now()<unlock.until)return save(c,id,v,unlock.pin);
- held.push([c,id,v]);if(!$('ask').open){$('p2').value=$('perr').textContent='';$('ask').showModal()}
+ held.push([c,id,v]);ask()
 }
 function save(c,id,v,pin){
- if(!DEMO&&!pin){$('msg').textContent='এন্ট্রি দিতে আগে পিন দিন।';return}
  v?D[c][id]=v:delete D[c][id];render();
  if(!DEMO){queue.push({c,id,v,pin});setTimeout(flush,400)}
 }
 async function load(){
  if(busy||queue.length)return;
  try{const j=await(await fetch(API_URL)).json();if(busy||queue.length)return;
-  Object.assign(D,j);ready=true;$('mode').textContent='Google Sheet-এর হিসাব';$('seed').hidden=members().length>0;render()}
+  Object.assign(D,j);if(j.now)skew=j.now-Date.now();ready=true;$('mode').textContent='';$('seed').hidden=members().length>0;render()}
  catch(e){$('mode').textContent='ডেটা আনা যায়নি। API_URL ও ডিপ্লয় সেটিং দেখুন।'}
 }
 async function flush(){
  if(busy||!queue.length)return;busy=true;const pin=queue[0].pin;let i=0,err='';while(i<queue.length&&queue[i].pin===pin)i++;const ops=queue.splice(0,i);
  $('msg').textContent='সেভ হচ্ছে…';
  try{const j=await(await fetch(API_URL,{method:'POST',body:JSON.stringify({pin,ops})})).json();
-  if(!j.ok)err=j.error=='pin'?'পিন ভুল। সেভ হয়নি।':'সেভ হয়নি।'}
+  if(!j.ok){err='সেভ হয়নি।';
+   if(j.error=='pin'){held.push(...ops.concat(queue).map(o=>[o.c,o.id,o.v]));err='';busy=false;queue=[];unlock.until=0;$('msg').textContent='';ask(pin?'পিন ভুল।':'');return load()}}}
  catch(e){err='সেভ হয়নি। ইন্টারনেট দেখুন।'}
  busy=false;if(err){queue=[];unlock.until=0}
  if(queue.length)return flush();
@@ -131,8 +137,6 @@ $('add').onclick=()=>{const a=+$('amt').value,t=$('type').value,d=$('tdate').val
 const shift=k=>{const d=new Date($('month').value+'-15T12:00');d.setMonth(d.getMonth()+k);$('month').value=iso(d).slice(0,7);render()};
 $('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);
 ['day','type','tdate'].forEach(i=>$(i).onchange=render);
-try{$('pin').value=localStorage.getItem('mess-pin')||''}catch(e){}
-$('pin').onchange=()=>{try{localStorage.setItem('mess-pin',$('pin').value)}catch(e){}};
 onbeforeunload=e=>{if(busy||queue.length)e.preventDefault()};
 const DEMO=!API_URL.startsWith('https');
 function demo(){
@@ -142,7 +146,7 @@ function demo(){
   for(let k=1;k<=days;k++){const d=mon+'-'+String(k).padStart(2,'0'),r=(k*7+i*5)%11,l=r<3?0:r==10?2:1;if(d<=today)D.meals[d+'_'+m]={d,m,l,n:0}}
   D.tx['d'+i]={t:'d',d:mon+'-01',a:1500+(i*3%5)*250,w:m,note:'ডেমো জমা'}});
  for(let k=1,i=0;k<=+today.slice(8);k+=2,i++)D.tx['b'+i]={t:'b',d:mon+'-'+String(k).padStart(2,'0'),a:1050+(i*137)%500,w:i%3?'':'m'+i%11,note:'ডেমো বাজার'};
- ready=true;$('pin').hidden=true;$('mode').textContent='ডেমো ডাটা (সেভ হয় না)';render()
+ ready=true;$('mode').textContent='ডেমো ডাটা (সেভ হয় না)';render()
 }
 $('no').onclick=()=>$('ask').close();
 $('ask').onclose=()=>{held=[]};
